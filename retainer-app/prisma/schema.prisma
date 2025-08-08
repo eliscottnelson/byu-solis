@@ -1,0 +1,108 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RetainerType {
+  CLEAR
+  BRUX
+  MIXED
+}
+
+enum OrderStatus {
+  SUBMITTED
+  IN_PRODUCTION
+  SHIPPED
+}
+
+model User {
+  id              String          @id @default(cuid())
+  email           String          @unique
+  emailVerified   DateTime?
+  passwordHash    String
+  name            String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  profile         DoctorProfile?
+  cases           Case[]
+  subscription    Subscription?
+  stripeCustomerId String?        @unique
+  paymentMethods  PaymentMethod[]
+  invoices        Invoice[]
+}
+
+model DoctorProfile {
+  id           String  @id @default(cuid())
+  userId       String  @unique
+  user         User    @relation(fields: [userId], references: [id])
+  clinicName   String
+  phoneNumber  String?
+  addressLine1 String?
+  addressLine2 String?
+  city         String?
+  state        String?
+  postalCode   String?
+  country      String?
+}
+
+model Case {
+  id            String       @id @default(cuid())
+  userId        String
+  user          User         @relation(fields: [userId], references: [id])
+  retainerType  RetainerType
+  notes         String?
+  stlS3Key      String
+  createdAt     DateTime     @default(now())
+  orders        Order[]
+}
+
+model Order {
+  id         String      @id @default(cuid())
+  caseId     String
+  case       Case        @relation(fields: [caseId], references: [id])
+  status     OrderStatus @default(SUBMITTED)
+  updatedAt  DateTime    @updatedAt
+  createdAt  DateTime    @default(now())
+  trackingNumber String?
+}
+
+model Subscription {
+  id                 String   @id @default(cuid())
+  userId             String   @unique
+  user               User     @relation(fields: [userId], references: [id])
+  stripeSubscriptionId String? @unique
+  tier               String   // '150', '200', '300'
+  unitLimit          Int
+  pricePerUnitCents  Int
+  active             Boolean  @default(true)
+  currentPeriodStart DateTime?
+  currentPeriodEnd   DateTime?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model PaymentMethod {
+  id                 String  @id @default(cuid())
+  userId             String
+  user               User    @relation(fields: [userId], references: [id])
+  stripePaymentMethodId String @unique
+  type               String  // 'card' | 'us_bank_account'
+  last4              String?
+  brand              String?
+  bankName           String?
+  createdAt          DateTime @default(now())
+}
+
+model Invoice {
+  id              String  @id @default(cuid())
+  userId          String
+  user            User    @relation(fields: [userId], references: [id])
+  stripeInvoiceId String  @unique
+  amountDueCents  Int
+  status          String
+  createdAt       DateTime @default(now())
+}

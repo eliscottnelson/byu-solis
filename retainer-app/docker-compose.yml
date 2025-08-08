@@ -1,0 +1,28 @@
+version: '3.9'
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: retainer
+      POSTGRES_PASSWORD: retainer
+      POSTGRES_DB: retainer
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  app:
+    image: node:20
+    working_dir: /app
+    depends_on:
+      - db
+    volumes:
+      - ./:/app
+    environment:
+      DATABASE_URL: postgres://retainer:retainer@db:5432/retainer
+      NEXTAUTH_URL: http://localhost:3000
+      NEXTAUTH_SECRET: devsecret
+    command: bash -lc "npm install && npx prisma db push && npm run dev"
+    ports:
+      - '3000:3000'
+volumes:
+  pgdata:
